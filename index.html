@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mockrise Typing Tool</title>
+  
+  <!-- Fonts & Icons & PDF Library -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  
+  <style>
+    /* 🔴 MEGA FONT FIX: Multiple Fallbacks to force Kruti Dev 🔴 */
+    @font-face {
+      font-family: 'Kruti Dev 010';
+      font-style: normal;
+      font-weight: 400;
+      src: local('Kruti Dev 010'), 
+           local('KrutiDev010'),
+           local('Kruti Dev 010 Regular'),
+           url('https://fonts.cdnfonts.com/s/13936/KrutiDev010.woff') format('woff'),
+           url('https://cdn.jsdelivr.net/gh/shubhammeena25/Kruti-Dev-010-Font@master/Kruti_Dev_010.ttf') format('truetype');
+    }
+
+    :root {
+      --bg-main: #f5f5f5; 
+      --panel-bg: #e2e8f0;
+      --navy-blue: #1e3a8a; 
+      --red-accent: #dc2626; 
+      --text-dark: #1e293b;
+      --text-muted: #475569;
+      --success: #16a34a;
+      --white: #ffffff;
+      --border-color: #cccccc;
+      --box-bg: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+    body { background-color: var(--bg-main); color: var(--text-dark); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* ════ HEADER ════ */
+    header { background: #1e3a8a; color: white; padding: 8px 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 10px rgba(0,0,0,0.2); flex-shrink: 0;}
+    .logo { font-size: 1.4rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .logo i { color: #ef4444; }
+    .header-right { display: flex; gap: 10px; }
+    .header-icon-btn { background: rgba(255,255,255,0.2); color: white; border: none; padding: 6px 12px; cursor: pointer; border-radius: 0; font-size: 1rem; transition: 0.2s;}
+    .header-icon-btn:hover { background: var(--red-accent); }
+    
+    /* ════ HOME SCREEN ════ */
+    #homeScreen { flex: 1; padding: 30px 15px; overflow-y: auto; background: #f0f0f0; }
+    .chapter-list { max-width: 950px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+    .chapter-row { background: #ffffff; border: 1px solid #d1d5db; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.02);}
+    .chapter-title { font-weight: 700; font-size: 1.05rem; color: #333333; }
+    .btn-hindi-test { background: #f59e0b; color: #ffffff; border: none; padding: 7px 18px; font-weight: bold; border-radius: 2px; cursor: pointer; font-size: 0.85rem; transition: 0.2s;}
+    .btn-hindi-test:hover { background: #d97706; }
+    .loading-msg { text-align: center; font-size: 1.1rem; color: var(--text-muted); padding: 40px; }
+
+    /* ════ LAYOUT ════ */
+    .app-container { display: none; flex: 1; padding: 10px; gap: 10px; height: 100%; overflow: hidden;}
+    .main-workspace { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--box-bg); border: 2px solid var(--navy-blue); }
+    .sidebar { width: 330px; background: var(--panel-bg); border: 1px solid var(--border-color); padding: 10px; overflow-y: auto; display: flex; flex-direction: column; flex-shrink: 0;}
+
+    /* 🔴 FORCED HINDI FONT ON ALL TYPING AREAS 🔴 */
+    .reference-box, .word, .input-box, .hindi-text {
+      font-family: 'Kruti Dev 010', Arial, sans-serif !important;
+    }
+    
+    .reference-box { flex: 1; padding: 20px; font-size: 26px; line-height: 1.8; overflow-y: auto; color: var(--text-dark); border-bottom: 2px solid var(--navy-blue); background: var(--box-bg); transition: 0.2s; position: relative;}
+    
+    .toolbar { background: var(--panel-bg); padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; color: var(--text-dark); font-size: 0.85rem; flex-wrap: wrap; gap: 8px; font-weight: 600; border-bottom: 1px solid var(--border-color); font-family: 'Inter', sans-serif;}
+    .toolbar-select { padding: 4px; font-size: 0.85rem; border: 1px solid var(--navy-blue); border-radius: 0; background: var(--box-bg); color: var(--text-dark); font-family: 'Inter', sans-serif;}
+    
+    .btn-start { background: var(--navy-blue); color: white; font-weight: bold; cursor: pointer; padding: 5px 18px; border: none; font-size: 0.95rem; border-radius: 2px; font-family: 'Inter', sans-serif;}
+    .btn-start:hover { background: var(--red-accent); }
+    .font-btn { border: none; background: transparent; cursor: pointer; font-weight: bold; padding: 0 4px; color: var(--text-dark); font-size: 0.95rem; font-family: 'Inter', sans-serif;}
+    
+    .input-box { flex: 1; padding: 20px; font-size: 26px; border: none; outline: none; resize: none; background: var(--box-bg); color: var(--text-dark); transition: 0.2s;}
+    .input-box:disabled { opacity: 0.7; cursor: not-allowed; }
+    
+    /* Placeholder stays English */
+    .input-box::placeholder { font-family: 'Inter', sans-serif !important; opacity: 0.6; }
+
+    fieldset.settings-group { border: 1px solid var(--navy-blue); border-radius: 0; padding: 6px 10px 10px 10px; margin-bottom: 10px; background: transparent; }
+    legend.settings-group-header { background: var(--navy-blue); color: white; font-size: 0.8rem; font-weight: 700; padding: 2px 8px; text-transform: uppercase; width: max-content; margin-left: 5px; font-family: 'Inter', sans-serif;}
+    .radio-label { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; margin-bottom: 5px; cursor: pointer; font-weight: 500; font-family: 'Inter', sans-serif;}
+    .radio-label input { cursor: pointer; accent-color: var(--navy-blue); margin: 0;}
+    .number-input { width: 100%; padding: 4px; margin-top: 4px; border: 1px solid var(--border-color); border-radius: 0; font-size: 0.85rem; background: var(--box-bg); color: var(--text-dark); font-family: 'Inter', sans-serif;}
+    .sub-text { font-size: 0.75rem; color: var(--text-muted); font-weight: normal; display: block; margin-bottom: 8px; font-family: 'Inter', sans-serif;}
+
+    .word { padding: 0 2px; }
+    .hl-word .word.active { background: rgba(59, 130, 246, 0.2); color: var(--navy-blue); font-weight: bold; border-bottom: 2px solid var(--navy-blue); }
+    .hl-error .word.active { background: rgba(59, 130, 246, 0.2); color: var(--navy-blue); font-weight: bold; border-bottom: 2px solid var(--navy-blue); }
+    .hl-error .word.incorrect { color: var(--red-accent); background: rgba(239, 68, 68, 0.1); text-decoration: underline;}
+    .hl-error .word.correct { color: var(--success); }
+    .hl-none .word { color: inherit; background: transparent; }
+
+    /* ════ RESULT SCREEN ════ */
+    .result-screen { display: none; flex: 1; background: var(--box-bg); overflow-y: auto; padding: 30px; font-family: 'Inter', sans-serif;}
+    #pdfReportArea { padding: 20px; background: var(--box-bg); border-radius: 0; border: 1px solid var(--border-color); }
+    .stats-header { text-align: center; margin-bottom: 30px; border-bottom: 2px dashed var(--border-color); padding-bottom: 15px;}
+    .stats-header h1 { color: var(--navy-blue); font-size: 2.2rem; margin-bottom: 5px; }
+    .stats-header h2 { color: var(--text-dark); font-size: 1.5rem; margin-top: 5px; margin-bottom: 5px;}
+    .stats-header p { color: var(--text-muted); font-size: 1rem; margin: 0; }
+    
+    .grid-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 30px; }
+    .stat-card { background: var(--panel-bg); border: 1px solid var(--border-color); padding: 20px; text-align: center; border-radius: 0; }
+    .stat-card .val { font-size: 2.5rem; font-weight: 800; color: var(--navy-blue); }
+    .stat-card .lbl { font-size: 0.85rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; margin-top: 5px;}
+    .val.success { color: var(--success); }
+    .val.danger { color: var(--red-accent); }
+
+    .analytics-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+    .analysis-box { border: 1px solid var(--border-color); border-radius: 0; padding: 15px; background: var(--panel-bg); }
+    .analysis-box h3 { font-size: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; color: var(--navy-blue); display: flex; align-items: center; gap: 8px;}
+    
+    .badge-container { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge { padding: 6px 12px; border-radius: 2px; font-size: 1rem; font-weight: 600; font-family: 'Inter', sans-serif; border: 1px solid var(--border-color); background: var(--box-bg);}
+    
+    .action-bar { text-align: center; margin-top: 20px; padding: 20px; background: var(--panel-bg); border-radius: 0; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; border: 1px solid var(--border-color);}
+    .btn-action { color: white; border: none; padding: 10px 20px; font-size: 1rem; font-weight: bold; border-radius: 2px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; font-family: 'Inter', sans-serif;}
+    .btn-pdf { background: var(--success); }
+    .btn-quick { background: var(--red-accent); }
+    .btn-restart { background: var(--navy-blue); }
+    .btn-action:hover { opacity: 0.9; }
+
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo"><i class="fa-solid fa-keyboard"></i> Mockrise Typing Tool</div>
+    <div class="header-right">
+      <button class="header-icon-btn" onclick="toggleFullScreen()" title="Full Screen"><i class="fa-solid fa-expand"></i></button>
+    </div>
+  </header>
+
+  <!-- ════ HOME SCREEN (Exact Clone of Capture_3.PNG rows) ════ -->
+  <div id="homeScreen">
+    <div class="chapter-list" id="chapterList">
+      <div class="loading-msg"><i class="fa-solid fa-spinner fa-spin"></i> Fetching Data from RankingHub...</div>
+      <!-- Generated via JS from Blogger -->
+    </div>
+  </div>
+
+  <!-- ════ TYPING WORKSPACE ════ -->
+  <div class="app-container" id="mainApp">
+    <div class="main-workspace">
+      <div class="toolbar">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <select id="timeSelect" class="toolbar-select">
+            <option value="60">1 Min</option>
+            <option value="120">2 Min</option>
+            <option value="300" selected>5 Min</option>
+            <option value="600">10 Min</option>
+            <option value="900">15 Min</option>
+          </select>
+          <select id="exerciseSelect" class="toolbar-select">
+            <!-- Dynamically populated from Blogger -->
+            <option value="0">Loading...</option>
+          </select>
+          <!-- Locked Font -->
+          <select id="fontSelect" class="toolbar-select" disabled style="background:#e2e8f0; cursor:not-allowed;">
+            <option value="'Kruti Dev 010', sans-serif" selected>Hindi (Kruti Dev)</option>
+          </select>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <span id="liveTimer" style="color: var(--red-accent); font-size: 1.2rem; font-weight: 800;">00:00</span>
+          <div style="background: var(--box-bg); padding: 2px 4px; border: 1px solid var(--navy-blue); display: flex; align-items: center;">
+            <button onclick="changeFontSize(-2)" class="font-btn">A-</button>
+            <span id="fontSizeDisplay">26</span>
+            <button onclick="changeFontSize(2)" class="font-btn">A+</button>
+          </div>
+          <button class="btn-start" onclick="startFreshTest()">Start</button>
+        </div>
+      </div>
+
+      <div class="reference-box hl-error" id="referenceBox">
+        <span style="font-family: 'Inter', sans-serif;">Select duration and click 'Start' to load the paragraph here...</span>
+      </div>
+      <textarea class="input-box" id="typeInput" placeholder="Press Start and type continuously here..." disabled></textarea>
+    </div>
+
+    <!-- ════ RESTORED ALL SIDEBAR SETTINGS ════ -->
+    <div class="sidebar">
+      
+      <fieldset class="settings-group" id="altKeySettings" style="border-color: var(--red-accent);">
+        <legend class="settings-group-header" style="background: var(--red-accent);">Hindi Alt Key</legend>
+        <label class="radio-label"><input type="radio" name="altOption" value="withAlt" checked> With Alt Keys</label>
+        <label class="radio-label"><input type="radio" name="altOption" value="withoutAlt"> Without Alt Keys</label>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="settings-group-header">Backspace Options</legend>
+        <label class="radio-label"><input type="radio" name="bsOption" value="full" checked> Full Backspace</label>
+        <label class="radio-label"><input type="radio" name="bsOption" value="word"> One Word Backspace</label>
+        <label class="radio-label"><input type="radio" name="bsOption" value="none"> Deactivate Backspace</label>
+      </fieldset>
+      
+      <fieldset class="settings-group">
+        <legend class="settings-group-header">Highlight Options</legend>
+        <label class="radio-label"><input type="radio" name="hlOption" value="hl-word"> Word Highlight</label>
+        <label class="radio-label"><input type="radio" name="hlOption" value="hl-error" checked> Word + Error Highlight</label>
+        <label class="radio-label"><input type="radio" name="hlOption" value="hl-none"> No Highlight</label>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="settings-group-header">Scrollbar Options</legend>
+        <label class="radio-label"><input type="checkbox" id="showScrollbar" checked> Show Scrollbar</label>
+        <label class="radio-label"><input type="checkbox" id="autoScroll" checked> Auto Scroll</label>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="settings-group-header">Paragraph Settings</legend>
+        <label class="radio-label"><input type="checkbox" id="applyWordLimit"> Apply Word Limit</label>
+        <input type="number" id="wordLimitVal" class="number-input" value="500" disabled>
+        <span class="sub-text">(min=50, max=1500)</span>
+        
+        <label class="radio-label"><input type="checkbox" id="applyKeyLimit"> Apply Keystroke Limit</label>
+        <input type="number" id="keyLimitVal" class="number-input" value="1250" disabled>
+        <span class="sub-text">(min=200, max=50000)</span>
+      </fieldset>
+
+      <fieldset class="settings-group">
+        <legend class="settings-group-header">Word Processing Mode</legend>
+        <label class="radio-label"><input type="checkbox" id="wpMode"> Word Processor Mode</label>
+        <label class="radio-label"><input type="checkbox" id="allowParas" checked> Allow Paragraphs</label>
+        <label class="radio-label"><input type="checkbox" id="allowTabs"> Allow Tabs</label>
+        <label class="radio-label"><input type="checkbox" id="allowCorrection" checked> Allow Correction</label>
+      </fieldset>
+
+    </div>
+  </div>
+
+  <!-- ════ RESULT SCREEN ════ -->
+  <div class="result-screen" id="resultScreen">
+    <div id="pdfReportArea">
+      <div class="stats-header">
+        <h1><i class="fa-solid fa-file-contract"></i> Typing Test Report</h1>
+        <!-- 🔴 ADDED TITLE AND LABEL HERE 🔴 -->
+        <h2 id="resTestTitle">Test Name</h2>
+        <p>Category: <span id="resTestLabel" style="font-weight: bold; color: var(--red-accent);"></span> | Generated on: <span id="reportDate"></span></p>
+      </div>
+      <div class="grid-stats">
+        <div class="stat-card"><div class="val" id="resNetWpm">0</div><div class="lbl">Net Speed</div></div>
+        <div class="stat-card"><div class="val" id="resGrossWpm">0</div><div class="lbl">Gross Speed</div></div>
+        <div class="stat-card"><div class="val success" id="resAcc">0%</div><div class="lbl">Accuracy</div></div>
+        <div class="stat-card"><div class="val danger" id="resErrors">0</div><div class="lbl">Total Errors</div></div>
+      </div>
+      
+      <div class="analytics-section">
+        <div class="analysis-box">
+          <h3 style="font-family: 'Inter', sans-serif;"><i class="fa-solid fa-keyboard" style="color:var(--navy-blue)"></i> Weak Keys</h3>
+          <div class="badge-container" id="weakLettersList"></div>
+        </div>
+        <div class="analysis-box">
+          <h3 style="font-family: 'Inter', sans-serif;"><i class="fa-solid fa-stopwatch" style="color:#f59e0b"></i> Slowest Words</h3>
+          <div class="badge-container" id="slowWordsList"></div>
+        </div>
+        <div class="analysis-box">
+          <h3 style="font-family: 'Inter', sans-serif;"><i class="fa-solid fa-triangle-exclamation" style="color:var(--red-accent)"></i> Error Words</h3>
+          <div class="badge-container" id="wrongWordsList"></div>
+        </div>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button class="btn-action btn-pdf" onclick="downloadPDF()"><i class="fa-solid fa-file-pdf"></i> Download PDF</button>
+      <button class="btn-action btn-quick" onclick="startRemedialTest()"><i class="fa-solid fa-bolt"></i> Weak Words Test</button>
+      <button class="btn-action btn-restart" onclick="location.reload()"><i class="fa-solid fa-house"></i> Main Dashboard</button>
+    </div>
+  </div>
+
+  <script>
+    // 🔴 BLOGGER API CONFIGURATION 🔴
+    const BLOG_URL = "https://www.rankinghub.in"; 
+    const LABEL_NAME = "Hindi Typing";
+    
+    let fetchedPosts = []; // Will store {title, text} from Blogger
+    let currentTestTitle = ""; // Stores current chapter name
+
+    const homeScreen = document.getElementById('homeScreen');
+    const chapterList = document.getElementById('chapterList');
+    const mainApp = document.getElementById('mainApp');
+    const resultScreen = document.getElementById('resultScreen');
+    const refBox = document.getElementById('referenceBox');
+    const inputField = document.getElementById('typeInput');
+    const liveTimer = document.getElementById('liveTimer');
+    const altRadios = document.getElementsByName('altOption');
+    const timeSelect = document.getElementById('timeSelect');
+    const exerciseSelect = document.getElementById('exerciseSelect');
+    const hlRadios = document.getElementsByName('hlOption');
+    const showScrollbar = document.getElementById('showScrollbar');
+    const applyWordLimit = document.getElementById('applyWordLimit');
+    const wordLimitVal = document.getElementById('wordLimitVal');
+    const applyKeyLimit = document.getElementById('applyKeyLimit');
+    const keyLimitVal = document.getElementById('keyLimitVal');
+
+    let wordsArray = [], timerInterval = null, timeElapsed = 0, targetTime = 300, isTyping = false, currentFontSize = 26;
+    let limitMode = 'time', limitTarget = 0, wordTimes = [], lastWordTime = 0, previousWordCount = 0;
+
+    // 🔴 FETCH DATA FROM BLOGGER 🔴
+    window.onload = () => {
+        fetchBloggerPosts();
+    };
+
+    function fetchBloggerPosts() {
+      const apiUrl = `${BLOG_URL}/feeds/posts/default/-/${encodeURIComponent(LABEL_NAME)}?alt=json`;
+      
+      fetch(apiUrl)
+        .then(response => response.json())
+        .then(data => {
+          chapterList.innerHTML = ""; 
+          exerciseSelect.innerHTML = ""; // Update toolbar dropdown
+          
+          if(!data.feed.entry || data.feed.entry.length === 0) throw new Error("No posts found");
+          
+          data.feed.entry.forEach((post, index) => {
+            const title = post.title.$t;
+            const rawHtml = post.content ? post.content.$t : "";
+            const tmpDiv = document.createElement("DIV");
+            tmpDiv.innerHTML = rawHtml;
+            const pureText = tmpDiv.textContent || tmpDiv.innerText || "";
+            
+            // Save to Array
+            fetchedPosts.push({ title: title, text: pureText });
+            
+            // Create Row on Home Screen
+            createRow(title, index);
+
+            // Add to Toolbar Dropdown
+            let opt = document.createElement('option');
+            opt.value = index;
+            opt.innerText = title;
+            exerciseSelect.appendChild(opt);
+          });
+        })
+        .catch(err => {
+          console.log("Fetch Error, loading Fallback Demos:", err);
+          chapterList.innerHTML = "";
+          exerciseSelect.innerHTML = "";
+          
+          // Fallback Demos
+          fetchedPosts = [
+            { title: "Exercise 1: Kruti Dev Basic", text: "Hkkjr ,d fo'kky ns'k gSA bldh laLd`fr cgqr iqjkuh gSA ge lHkh Hkkjrh; gSaA" },
+            { title: "Exercise 2: Govt Exam Paragraph", text: "lHkh Nk=ksa dks lwfpr fd;k tkrk gS fd mudh ijh{kk,a vDcwVj ekg ls izkjEHk gks jgh gSaA" },
+            { title: "Exercise 3: Alt Keys Paragraph", text: "Øe la[;k vkSj ân; tSls 'kCnksa esa vYV dht dk iz;ksn gksrk gSA ¼;g ,d mnkgj.k gS½A" }
+          ];
+
+          fetchedPosts.forEach((post, index) => {
+            createRow(post.title, index);
+            let opt = document.createElement('option');
+            opt.value = index;
+            opt.innerText = post.title;
+            exerciseSelect.appendChild(opt);
+          });
+        });
+    }
+
+    function createRow(title, index) {
+        let row = document.createElement('div');
+        row.className = 'chapter-row';
+        row.innerHTML = `
+            <div class="chapter-title">${title}</div>
+            <button class="btn-hindi-test" onclick="openExercise(${index})">Hindi Test</button>
+        `;
+        chapterList.appendChild(row);
+    }
+
+    function openExercise(index) {
+        exerciseSelect.value = index; // Sync dropdown
+        currentTestTitle = fetchedPosts[index].title;
+        homeScreen.style.display = 'none';
+        mainApp.style.display = 'flex';
+        startFreshTest(); 
+    }
+
+    // 🔴 POPUP WARNING ON BROWSER BACK/REFRESH 🔴
+    window.addEventListener('beforeunload', function (e) {
+        if (timeElapsed > 0 && !inputField.disabled) {
+            e.preventDefault();
+            e.returnValue = 'Are you sure you want to leave? Your typing progress will be lost.';
+        }
+    });
+
+    // Toggle limits
+    applyWordLimit.addEventListener('change', () => wordLimitVal.disabled = !applyWordLimit.checked);
+    applyKeyLimit.addEventListener('change', () => keyLimitVal.disabled = !applyKeyLimit.checked);
+    showScrollbar.addEventListener('change', () => refBox.style.overflowY = showScrollbar.checked ? 'auto' : 'hidden');
+
+    function toggleFullScreen() { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(err=>console.log(err)); }
+
+    hlRadios.forEach(radio => {
+      radio.addEventListener('change', () => { refBox.className = `reference-box ${radio.value}`; });
+    });
+
+    altRadios.forEach(radio => {
+        radio.addEventListener('change', () => { if(!isTyping) startFreshTest(); });
+    });
+
+    function changeFontSize(amount) {
+      currentFontSize = Math.max(16, Math.min(48, currentFontSize + amount));
+      refBox.style.fontSize = `${currentFontSize}px`;
+      inputField.style.fontSize = `${currentFontSize}px`;
+      document.getElementById('fontSizeDisplay').innerText = currentFontSize;
+    }
+
+    function formatTime(sec) { return `${Math.floor(sec/60).toString().padStart(2,'0')}:${(sec%60).toString().padStart(2,'0')}`; }
+
+    function startFreshTest(customText = null) {
+      clearInterval(timerInterval);
+      timeElapsed = 0; isTyping = false;
+      wordTimes = []; lastWordTime = Date.now(); previousWordCount = 0;
+
+      if (applyWordLimit.checked) { limitMode = 'word'; limitTarget = parseInt(wordLimitVal.value); liveTimer.innerText = "00:00"; } 
+      else if (applyKeyLimit.checked) { limitMode = 'keystroke'; limitTarget = parseInt(keyLimitVal.value); liveTimer.innerText = "00:00"; } 
+      else { limitMode = 'time'; targetTime = parseInt(timeSelect.value); liveTimer.innerText = formatTime(targetTime); }
+      
+      liveTimer.style.color = "var(--navy-blue)";
+      
+      refBox.innerHTML = "";
+      
+      let srcText = customText ? customText : fetchedPosts[exerciseSelect.value].text;
+      currentTestTitle = customText ? "Remedial Weak Words Test" : fetchedPosts[exerciseSelect.value].title;
+
+      srcText = (srcText + " \n\n").repeat(15);
+      wordsArray = srcText.split(/\s+/).filter(w => w.length > 0);
+      
+      if (document.querySelector('input[name="altOption"]:checked').value === 'withoutAlt') {
+          wordsArray = wordsArray.filter(w => !/[¡-ÿ]/.test(w));
+      }
+      
+      wordsArray.forEach((w, i) => {
+        let span = document.createElement('span');
+        span.className = `word ${i===0?'active':''}`;
+        span.innerText = w;
+        refBox.appendChild(span);
+        refBox.appendChild(document.createTextNode(" ")); 
+      });
+
+      inputField.disabled = false; inputField.value = ""; inputField.focus(); refBox.scrollTop = 0;
+    }
+
+    inputField.addEventListener('input', function(e) {
+      if(!isTyping) { isTyping = true; timerInterval = setInterval(tick, 1000); lastWordTime = Date.now(); }
+
+      let val = inputField.value;
+      let typedWords = val.split(' '); 
+      
+      // Slowest words tracking
+      if (typedWords.length > previousWordCount) {
+          let timeTaken = (Date.now() - lastWordTime) / 1000;
+          if (typedWords.length > 1) {
+              let completedWord = wordsArray[typedWords.length - 2];
+              if(completedWord) wordTimes.push({ word: completedWord, time: timeTaken });
+          }
+          lastWordTime = Date.now(); previousWordCount = typedWords.length;
+      }
+
+      let spans = refBox.querySelectorAll('.word');
+      spans.forEach((span, i) => {
+        span.className = 'word'; 
+        if (i < typedWords.length - 1) span.classList.add(typedWords[i] === wordsArray[i] ? 'correct' : 'incorrect');
+        else if (i === typedWords.length - 1) span.classList.add('active');
+      });
+
+      if(limitMode === 'word' && typedWords.length - 1 >= limitTarget) finishTest();
+      if(limitMode === 'keystroke' && val.length >= limitTarget) finishTest();
+
+      if(document.getElementById('autoScroll').checked) {
+        let active = document.querySelector('.word.active');
+        if(active) refBox.scrollTop = active.offsetTop - (refBox.clientHeight/2) + (active.clientHeight/2);
+      }
+    });
+
+    inputField.addEventListener('keydown', function(e) {
+      let bsSetting = document.querySelector('input[name="bsOption"]:checked').value;
+      if(e.key === 'Backspace') {
+        if(bsSetting === 'none') { e.preventDefault(); } 
+        else if (bsSetting === 'word' && (this.value.endsWith(' ') || this.value.endsWith('\n'))) { e.preventDefault(); }
+      }
+      if(e.key === 'Enter' && !document.getElementById('allowParas').checked) e.preventDefault();
+      if(e.key === 'Tab') { e.preventDefault(); if(document.getElementById('allowTabs').checked) this.value += "    "; }
+    });
+
+    function tick() {
+      timeElapsed++;
+      if(limitMode === 'time') {
+          let left = targetTime - timeElapsed;
+          liveTimer.innerText = formatTime(left);
+          if(left <= 10) liveTimer.style.color = "var(--red-accent)";
+          if(left <= 0) finishTest();
+      } else {
+          liveTimer.innerText = formatTime(timeElapsed); 
+      }
+    }
+
+    function finishTest() {
+      clearInterval(timerInterval);
+      inputField.disabled = true;
+      let typedWords = inputField.value.split(' '), totalKeystrokes = inputField.value.length, totalErrors = 0, wrongLog = [], charErr = {};
+
+      for(let i = 0; i < typedWords.length; i++) {
+          let tWord = typedWords[i], rWord = wordsArray[i];
+          if (!rWord) break; 
+          if (tWord !== rWord) {
+              if (i === typedWords.length - 1 && rWord.startsWith(tWord)) continue; 
+              totalErrors++; wrongLog.push(rWord);
+              for(let j=0; j < Math.min(rWord.length, tWord.length); j++) {
+                  if (rWord[j] !== tWord[j] && /[a-zA-Z]/i.test(rWord[j])) {
+                      let c = rWord[j].toLowerCase(); charErr[c] = (charErr[c] || 0) + 1;
+                  }
+              }
+          }
+      }
+      
+      let min = (limitMode === 'time' ? targetTime : timeElapsed) / 60;
+      let grossWpm = min > 0 ? Math.round((totalKeystrokes / 5) / min) : 0;
+      let netWpm = Math.max(0, Math.round(grossWpm - (totalErrors / min)));
+      let accuracy = totalKeystrokes > 0 ? Math.max(0, Math.round(((totalKeystrokes - (totalErrors*5)) / totalKeystrokes) * 100)) : 0;
+
+      // 🔴 Update Results Meta Details 🔴
+      document.getElementById('resTestTitle').innerText = currentTestTitle;
+      document.getElementById('resTestLabel').innerText = LABEL_NAME;
+      document.getElementById('reportDate').innerText = new Date().toLocaleString('en-IN');
+      
+      document.getElementById('resNetWpm').innerText = netWpm;
+      document.getElementById('resGrossWpm').innerText = grossWpm;
+      document.getElementById('resAcc').innerText = accuracy + '%';
+      document.getElementById('resErrors').innerText = totalErrors;
+
+      let appliedFont = "'Kruti Dev 010', sans-serif";
+      let weakCharHTML = "";
+      let sortedChars = Object.entries(charErr).sort((a, b) => b[1] - a[1]);
+      if(sortedChars.length === 0) weakCharHTML = "<span style='color:var(--success); font-family: Inter;'>No errors detected.</span>";
+      else sortedChars.slice(0, 8).forEach(c => weakCharHTML += `<span class="badge"><span style="font-family: 'Inter', sans-serif;">Key '${c[0].toUpperCase()}' <i class="fa-solid fa-arrow-right"></i></span> <span style="font-family: ${appliedFont};">${c[0]}</span> <span style="font-family: 'Inter', sans-serif;">(${c[1]})</span></span>`);
+      document.getElementById('weakLettersList').innerHTML = weakCharHTML;
+
+      let slowWordsHTML = "";
+      let sortedSlow = wordTimes.sort((a, b) => b.time - a.time);
+      let uniqueSlow = []; sortedSlow.forEach(w => { if(!uniqueSlow.some(x => x.word === w.word) && w.word.length > 2) uniqueSlow.push(w); });
+      if(uniqueSlow.length === 0) slowWordsHTML = "<span style='color:var(--success); font-family: Inter;'>Perfect rhythm!</span>";
+      else uniqueSlow.slice(0, 8).forEach(w => slowWordsHTML += `<span class="badge" style="border-color:#f59e0b; color:#b45309;"><span style="font-family: ${appliedFont};">${w.word}</span> <span style="font-family: Inter;">(${w.time.toFixed(1)}s)</span></span>`);
+      document.getElementById('slowWordsList').innerHTML = slowWordsHTML;
+
+      let wrongHTML = "", uniqueErrors = [...new Set(wrongLog)];
+      if(uniqueErrors.length === 0) wrongHTML = "<span style='color:var(--success); font-family: Inter;'>Flawless Accuracy!</span>";
+      else uniqueErrors.forEach(w => wrongHTML += `<span class="badge" style="color:var(--red-accent); border-color:var(--red-accent); font-family: ${appliedFont};">${w}</span>`);
+      document.getElementById('wrongWordsList').innerHTML = wrongHTML;
+      window.lastErrors = uniqueErrors;
+
+      mainApp.style.display = "none"; resultScreen.style.display = "block";
+    }
+
+    function downloadPDF() {
+      html2pdf().set({ margin: 0.5, filename: 'Hindi_Typing_Pro_Report.pdf', jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' } }).from(document.getElementById('pdfReportArea')).save();
+    }
+
+    function startRemedialTest() {
+      let pool = window.lastErrors || [];
+      if(pool.length < 5) pool.push("Hkkjr", "laLd`fr", "fo'kky");
+      let customString = ""; for(let i=0; i<80; i++) customString += pool[Math.floor(Math.random() * pool.length)] + " ";
+      document.getElementById('timeSelect').value = "120"; 
+      resultScreen.style.display = "none"; mainApp.style.display = "flex";
+      startFreshTest(customString);
+    }
+  </script>
+</body>
+</html>
